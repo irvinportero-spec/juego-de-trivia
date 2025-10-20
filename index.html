@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia Contabilidad - UE Guaytacama</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes blob {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+        .animate-blob {
+            animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+            animation-delay: 2s;
+        }
+        .animation-delay-4000 {
+            animation-delay: 4s;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Iconos SVG simplificados
+        const CheckCircle = ({ className, size = 24 }) => (
+            <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9 12l2 2 4-4"/>
+            </svg>
+        );
+
+        const XCircle = ({ className, size = 24 }) => (
+            <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+        );
+
+        const Lightbulb = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 18h6"/>
+                <path d="M10 22h4"/>
+                <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1.33.47 2.48 1.5 3.5.76.76 1.23 1.52 1.41 2.5"/>
+            </svg>
+        );
+
+        const RefreshCw = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 2v6h-6"/>
+                <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+                <path d="M3 22v-6h6"/>
+                <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+            </svg>
+        );
+
+        const TriviaGame = () => {
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [gameOver, setGameOver] = useState(false);
+            const [showHint, setShowHint] = useState(false);
+            const [selectedQuestions, setSelectedQuestions] = useState([]);
+            const [playerName, setPlayerName] = useState('');
+            const [gameStarted, setGameStarted] = useState(false);
+            const [nameInput, setNameInput] = useState('');
+
+            const questionBank = [
+                {
+                    question: "¿Qué es una factura?",
+                    options: ["Un documento que registra una venta", "Un tipo de cuenta bancaria", "Un recibo de supermercado", "Un documento de identidad"],
+                    correct: 0,
+                    hint: "Piensa en el documento que recibes cuando compras algo en una tienda",
+                    explanation: "Una factura es un documento legal que registra una transacción de venta entre un vendedor y un comprador.",
+                    type: "multiple",
+                    image: "📄"
+                },
+                {
+                    question: "El IVA es un impuesto que se aplica a la mayoría de productos y servicios",
+                    options: ["Verdadero", "Falso"],
+                    correct: 0,
+                    hint: "IVA significa Impuesto al Valor Agregado y es muy común en las compras",
+                    explanation: "El IVA (Impuesto al Valor Agregado) es un impuesto indirecto que se aplica al consumo de bienes y servicios en Ecuador.",
+                    type: "boolean",
+                    image: "💰"
+                },
+                {
+                    question: "¿Cuál es el porcentaje del IVA en Ecuador?",
+                    options: ["10%", "12%", "15%", "8%"],
+                    correct: 2,
+                    hint: "Es un número que termina en 5",
+                    explanation: "En Ecuador, el IVA actual es del 15% para la mayoría de bienes y servicios.",
+                    type: "multiple",
+                    image: "🧮"
+                },
+                {
+                    question: "¿Qué significa 'Activo' en contabilidad?",
+                    options: ["Lo que la empresa debe", "Lo que la empresa posee", "Los gastos mensuales", "Las ventas del mes"],
+                    correct: 1,
+                    hint: "Piensa en las propiedades y bienes de una empresa",
+                    explanation: "Los activos son todos los bienes y derechos que posee una empresa, como dinero, equipos, inventarios, etc.",
+                    type: "multiple",
+                    image: "🏢"
+                },
+                {
+                    question: "Las empresas NO necesitan llevar registros contables",
+                    options: ["Verdadero", "Falso"],
+                    correct: 1,
+                    hint: "La contabilidad es obligatoria para las empresas",
+                    explanation: "FALSO. Todas las empresas están obligadas a llevar registros contables para controlar sus operaciones y cumplir con las leyes tributarias.",
+                    type: "boolean",
+                    image: "📊"
+                },
+                {
+                    question: "¿Qué es un comprobante de retención?",
+                    options: ["Un recibo de pago", "Un documento que certifica que se retuvo impuestos", "Una factura cancelada", "Un cheque"],
+                    correct: 1,
+                    hint: "Tiene que ver con retener dinero para impuestos",
+                    explanation: "Un comprobante de retención es un documento que certifica que se retuvo un porcentaje de impuestos al momento de realizar un pago.",
+                    type: "multiple",
+                    image: "📋"
+                },
+                {
+                    question: "¿Qué es un 'Pasivo' en contabilidad?",
+                    options: ["Dinero en efectivo", "Deudas y obligaciones", "Equipos de oficina", "Inventario"],
+                    correct: 1,
+                    hint: "Son cosas que la empresa debe pagar",
+                    explanation: "Los pasivos son todas las deudas y obligaciones que tiene una empresa con terceros, como préstamos, cuentas por pagar, etc.",
+                    type: "multiple",
+                    image: "💳"
+                },
+                {
+                    question: "El RUC es necesario para emitir facturas legales",
+                    options: ["Verdadero", "Falso"],
+                    correct: 0,
+                    hint: "RUC es el Registro Único de Contribuyentes",
+                    explanation: "VERDADERO. El RUC es indispensable para cualquier persona o empresa que quiera emitir facturas y realizar actividades económicas formales.",
+                    type: "boolean",
+                    image: "🆔"
+                },
+                {
+                    question: "¿Qué información debe tener una factura válida?",
+                    options: ["Solo el precio", "RUC, fecha, detalle y valores", "Solo el nombre del negocio", "Solo la firma"],
+                    correct: 1,
+                    hint: "Una factura necesita varios datos importantes",
+                    explanation: "Una factura válida debe incluir: RUC del emisor, fecha de emisión, detalle de productos/servicios, subtotal, IVA y total.",
+                    type: "multiple",
+                    image: "✅"
+                },
+                {
+                    question: "¿Qué es el Impuesto a la Renta?",
+                    options: ["Un impuesto sobre propiedades", "Un impuesto sobre las ganancias", "Un impuesto sobre ventas", "Un impuesto vehicular"],
+                    correct: 1,
+                    hint: "Tiene relación con las utilidades o ganancias",
+                    explanation: "El Impuesto a la Renta es un tributo que se paga sobre los ingresos y ganancias obtenidas durante un año fiscal.",
+                    type: "multiple",
+                    image: "💵"
+                },
+                {
+                    question: "Los gastos personales NO son deducibles del Impuesto a la Renta",
+                    options: ["Verdadero", "Falso"],
+                    correct: 1,
+                    hint: "En Ecuador se pueden deducir algunos gastos personales",
+                    explanation: "FALSO. En Ecuador, ciertos gastos personales como salud, educación, vivienda y alimentación son deducibles del Impuesto a la Renta hasta ciertos límites.",
+                    type: "boolean",
+                    image: "🏥"
+                },
+                {
+                    question: "¿Qué es el 'Patrimonio' en contabilidad?",
+                    options: ["Solo el dinero en caja", "Activos menos Pasivos", "Las ventas totales", "Los gastos"],
+                    correct: 1,
+                    hint: "Es lo que realmente le pertenece al dueño del negocio",
+                    explanation: "El patrimonio es la diferencia entre lo que posee la empresa (activos) y lo que debe (pasivos). Representa el valor neto del negocio.",
+                    type: "multiple",
+                    image: "🏦"
+                },
+                {
+                    question: "¿Cuándo se debe declarar el IVA?",
+                    options: ["Una vez al año", "Mensualmente", "Cada 6 meses", "Nunca"],
+                    correct: 1,
+                    hint: "Es una obligación regular y frecuente",
+                    explanation: "El IVA se declara mensualmente según el noveno dígito del RUC, que determina la fecha límite de declaración.",
+                    type: "multiple",
+                    image: "📅"
+                },
+                {
+                    question: "Una nota de crédito sirve para anular o reducir el valor de una factura",
+                    options: ["Verdadero", "Falso"],
+                    correct: 0,
+                    hint: "Es un documento que corrige errores o devoluciones",
+                    explanation: "VERDADERO. La nota de crédito es un documento que se emite para anular total o parcialmente una factura, por ejemplo en devoluciones.",
+                    type: "boolean",
+                    image: "📝"
+                },
+                {
+                    question: "¿Qué es un Estado de Resultados?",
+                    options: ["Una lista de clientes", "Un reporte de ingresos y gastos", "Un documento de identidad", "Una factura especial"],
+                    correct: 1,
+                    hint: "Muestra si ganaste o perdiste dinero",
+                    explanation: "El Estado de Resultados es un reporte financiero que muestra los ingresos, gastos y la utilidad o pérdida de un período.",
+                    type: "multiple",
+                    image: "📈"
+                },
+                {
+                    question: "¿Qué es el SRI?",
+                    options: ["Un banco", "Servicio de Rentas Internas", "Un tipo de impuesto", "Una empresa privada"],
+                    correct: 1,
+                    hint: "Es la institución que recauda los impuestos en Ecuador",
+                    explanation: "El SRI (Servicio de Rentas Internas) es la entidad encargada de recaudar los impuestos y controlar el cumplimiento tributario en Ecuador.",
+                    type: "multiple",
+                    image: "🏛️"
+                },
+                {
+                    question: "Todos los contribuyentes pagan la misma cantidad de Impuesto a la Renta",
+                    options: ["Verdadero", "Falso"],
+                    correct: 1,
+                    hint: "El impuesto depende de cuánto ganas",
+                    explanation: "FALSO. El Impuesto a la Renta es progresivo, es decir, quien gana más paga un porcentaje mayor. Existen diferentes tablas y rangos.",
+                    type: "boolean",
+                    image: "⚖️"
+                },
+                {
+                    question: "¿Qué es la 'contabilidad'?",
+                    options: ["Solo contar dinero", "Sistema de registro de operaciones financieras", "Hacer cálculos matemáticos", "Vender productos"],
+                    correct: 1,
+                    hint: "Es un sistema organizado de información financiera",
+                    explanation: "La contabilidad es un sistema de información que registra, clasifica y resume las operaciones económicas de una entidad de manera ordenada.",
+                    type: "multiple",
+                    image: "📚"
+                },
+                {
+                    question: "¿Qué documento respalda una compra sin factura?",
+                    options: ["Nota de venta", "Cheque", "Recibo de luz", "No existe documento"],
+                    correct: 0,
+                    hint: "Es un documento simplificado que no da derecho a crédito tributario",
+                    explanation: "La nota de venta es un documento que respalda ventas menores, pero NO permite deducir gastos ni crédito tributario como lo hace una factura.",
+                    type: "multiple",
+                    image: "🧾"
+                },
+                {
+                    question: "El libro diario registra todas las transacciones cronológicamente",
+                    options: ["Verdadero", "Falso"],
+                    correct: 0,
+                    hint: "Es como un diario donde anotas todo lo que pasa en el negocio",
+                    explanation: "VERDADERO. El libro diario es un registro contable donde se anotan todas las transacciones del negocio en orden cronológico, día a día.",
+                    type: "boolean",
+                    image: "📖"
+                }
+            ];
+
+            useEffect(() => {
+                selectRandomQuestions();
+            }, []);
+
+            const selectRandomQuestions = () => {
+                const shuffled = [...questionBank].sort(() => Math.random() - 0.5);
+                setSelectedQuestions(shuffled.slice(0, 5));
+            };
+
+            const startGame = () => {
+                if (nameInput.trim()) {
+                    setPlayerName(nameInput.trim());
+                    setGameStarted(true);
+                }
+            };
+
+            const handleAnswer = (index) => {
+                if (showFeedback) return;
+                
+                setSelectedAnswer(index);
+                const correct = index === selectedQuestions[currentQuestion].correct;
+                setIsCorrect(correct);
+                setShowFeedback(true);
+                
+                if (correct) {
+                    setScore(score + 1);
+                }
+            };
+
+            const nextQuestion = () => {
+                setShowFeedback(false);
+                setSelectedAnswer(null);
+                setShowHint(false);
+                
+                if (currentQuestion < 4) {
+                    setCurrentQuestion(currentQuestion + 1);
+                } else {
+                    setGameOver(true);
+                }
+            };
+
+            const restartGame = () => {
+                setCurrentQuestion(0);
+                setScore(0);
+                setShowFeedback(false);
+                setSelectedAnswer(null);
+                setIsCorrect(false);
+                setGameOver(false);
+                setShowHint(false);
+                setGameStarted(false);
+                setNameInput('');
+                setPlayerName('');
+                selectRandomQuestions();
+            };
+
+            if (selectedQuestions.length === 0) {
+                return (
+                    <div className="min-h-screen bg-blue-900 flex items-center justify-center">
+                        <div className="text-white text-2xl">Cargando...</div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-700 to-cyan-600 relative overflow-hidden">
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                        <div className="absolute w-96 h-96 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+                        <div className="absolute w-96 h-96 bg-cyan-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000 top-0 right-0"></div>
+                        <div className="absolute w-96 h-96 bg-yellow-300 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-4000 bottom-0 left-1/2"></div>
+                    </div>
+
+                    <div className="relative z-10 container mx-auto px-4 py-8">
+                        <div className="absolute top-4 left-4 md:top-8 md:left-8 z-20">
+                            <div className="w-20 h-20 md:w-28 md:h-28 bg-white rounded-full flex items-center justify-center shadow-2xl border-4 border-yellow-400">
+                                <span className="text-4xl md:text-5xl">🏫</span>
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mb-8">
+                            <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">UE GUAYTACAMA</h1>
+                            <h2 className="text-2xl md:text-3xl font-semibold text-cyan-200 mb-2">Área Técnica Contabilidad</h2>
+                            <h3 className="text-xl md:text-2xl text-yellow-300">Juego de Trivia</h3>
+                        </div>
+
+                        {!gameStarted ? (
+                            <div className="max-w-md mx-auto">
+                                <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
+                                    <div className="text-6xl mb-4">👋</div>
+                                    <h2 className="text-3xl font-bold text-blue-900 mb-4">¡Bienvenido!</h2>
+                                    <p className="text-gray-700 mb-6">Ingresa tu nombre o nick para comenzar la trivia de contabilidad básica</p>
+                                    <input
+                                        type="text"
+                                        value={nameInput}
+                                        onChange={(e) => setNameInput(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && startGame()}
+                                        placeholder="Tu nombre o nick"
+                                        className="w-full px-4 py-3 border-2 border-blue-300 rounded-lg mb-4 text-lg focus:outline-none focus:border-blue-500"
+                                        maxLength="20"
+                                    />
+                                    <button
+                                        onClick={startGame}
+                                        disabled={!nameInput.trim()}
+                                        className={`w-full font-bold py-3 px-6 rounded-lg transition-all ${
+                                            nameInput.trim()
+                                                ? 'bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white transform hover:scale-105'
+                                                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                        }`}
+                                    >
+                                        Comenzar Juego 🚀
+                                    </button>
+                                </div>
+                            </div>
+                        ) : !gameOver ? (
+                            <div className="max-w-3xl mx-auto">
+                                <div className="bg-white/20 backdrop-blur-sm rounded-lg p-4 mb-6">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-white font-semibold">Pregunta {currentQuestion + 1} de 5</span>
+                                        <span className="text-yellow-300 font-bold text-lg">Puntos: {score}</span>
+                                    </div>
+                                    <div className="w-full bg-blue-900/50 rounded-full h-3">
+                                        <div 
+                                            className="bg-gradient-to-r from-cyan-400 to-yellow-300 h-3 rounded-full transition-all duration-500"
+                                            style={{ width: `${((currentQuestion + 1) / 5) * 100}%` }}
+                                        ></div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-2xl shadow-2xl p-8 mb-6">
+                                    <div className="text-center mb-6">
+                                        <div className="text-6xl mb-4">{selectedQuestions[currentQuestion].image}</div>
+                                        <h3 className="text-2xl font-bold text-blue-900 mb-4">
+                                            {selectedQuestions[currentQuestion].question}
+                                        </h3>
+                                    </div>
+
+                                    <div className="mb-6 text-center">
+                                        <button
+                                            onClick={() => setShowHint(!showHint)}
+                                            className="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-blue-900 font-semibold px-4 py-2 rounded-lg transition-colors"
+                                        >
+                                            <Lightbulb size={20} />
+                                            {showHint ? 'Ocultar Pista' : 'Ver Pista'}
+                                        </button>
+                                        {showHint && (
+                                            <div className="mt-3 p-3 bg-yellow-50 border-2 border-yellow-400 rounded-lg">
+                                                <p className="text-blue-900 italic">💡 {selectedQuestions[currentQuestion].hint}</p>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        {selectedQuestions[currentQuestion].options.map((option, index) => (
+                                            <button
+                                                key={index}
+                                                onClick={() => handleAnswer(index)}
+                                                disabled={showFeedback}
+                                                className={`w-full p-4 rounded-xl font-semibold text-left transition-all transform hover:scale-105 ${
+                                                    showFeedback
+                                                        ? index === selectedQuestions[currentQuestion].correct
+                                                            ? 'bg-green-500 text-white'
+                                                            : index === selectedAnswer
+                                                            ? 'bg-red-500 text-white'
+                                                            : 'bg-gray-200 text-gray-600'
+                                                        : 'bg-blue-100 hover:bg-blue-200 text-blue-900'
+                                                }`}
+                                            >
+                                                <span className="font-bold mr-2">{String.fromCharCode(65 + index)}.</span>
+                                                {option}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {showFeedback && (
+                                        <div className={`mt-6 p-4 rounded-xl ${isCorrect ? 'bg-green-100 border-2 border-green-500' : 'bg-red-100 border-2 border-red-500'}`}>
+                                            <div className="flex items-start gap-3">
+                                                {isCorrect ? (
+                                                    <CheckCircle className="text-green-600 flex-shrink-0 mt-1" size={24} />
+                                                ) : (
+                                                    <XCircle className="text-red-600 flex-shrink-0 mt-1" size={24} />
+                                                )}
+                                                <div>
+                                                    <h4 className={`font-bold text-lg mb-2 ${isCorrect ? 'text-green-800' : 'text-red-800'}`}>
+                                                        {isCorrect ? '¡Correcto! 🎉' : '¡Ups! Respuesta incorrecta'}
+                                                    </h4>
+                                                    <p className="text-gray-700 mb-4">{selectedQuestions[currentQuestion].explanation}</p>
+                                                    <button
+                                                        onClick={nextQuestion}
+                                                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors"
+                                                    >
+                                                        {currentQuestion < 4 ? 'Siguiente Pregunta →' : 'Ver Resultados'}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="max-w-2xl mx-auto">
+                                <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
+                                    <div className="text-6xl mb-4">
+                                        {score >= 4 ? '🏆' : score >= 3 ? '👍' : '💪'}
+                                    </div>
+                                    <h2 className="text-3xl font-bold text-blue-900 mb-4">
+                                        {score >= 4 ? `¡Felicitaciones, ${playerName}!` : score >= 3 ? `¡Bien hecho, ${playerName}!` : `¡Sigue intentando, ${playerName}!`}
+                                    </h2>
+                                    <div className="text-5xl font-bold text-blue-600 mb-4">
+                                        {score} / 5
+                                    </div>
+                                    <p className="text-xl text-gray-700 mb-6">
+                                        {score >= 4 
+                                            ? `${playerName}, dominas muy bien los conceptos de contabilidad básica. ¡Sigue así!` 
+                                            : score >= 3
+                                            ? `${playerName}, tienes una base sólida. Con un poco más de práctica serás un experto.`
+                                            : `${playerName}, no te desanimes. La contabilidad requiere práctica. Cada intento te hace mejor. ¡Tú puedes!`
+                                        }
+                                    </p>
+                                    
+                                    <div className="bg-blue-50 border-2 border-blue-300 rounded-xl p-6 mb-6 text-left">
+                                        <h3 className="text-xl font-bold text-blue-900 mb-3 flex items-center gap-2">
+                                            <span className="text-2xl">💡</span>
+                                            ¿Por qué es importante conocer sobre contabilidad y finanzas?
+                                        </h3>
+                                        <ul className="text-gray-700 space-y-2">
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-600 font-bold">•</span>
+                                                <span><strong>Toma mejores decisiones:</strong> Te ayuda a administrar tu dinero personal o de tu negocio de forma inteligente.</span>
+                                            </li>
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-600 font-bold">•</span>
+                                                <span><strong>Cumple con tus obligaciones:</strong> Conocer sobre impuestos y facturas te evita problemas legales y multas.</span>
+                                            </li>
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-600 font-bold">•</span>
+                                                <span><strong>Planifica tu futuro:</strong> Entender tus ingresos y gastos te permite ahorrar y alcanzar tus metas.</span>
+                                            </li>
+                                            <li className="flex gap-2">
+                                                <span className="text-blue-600 font-bold">•</span>
+                                                <span><strong>Oportunidades laborales:</strong> Es una habilidad muy valorada en cualquier empresa o emprendimiento.</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <button
+                                        onClick={restartGame}
+                                        className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-bold py-3 px-8 rounded-lg transition-all transform hover:scale-105"
+                                    >
+                                        <RefreshCw size={20} />
+                                        Jugar de Nuevo
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<TriviaGame />, document.getElementById('root'));
+    </script>
+</body>
+</html>
